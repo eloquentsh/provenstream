@@ -4,7 +4,7 @@ Lean 4 (v4.35.0), core library only: no Mathlib, no `import Lean` on the verifie
 `Std.Data.HashMap` from the toolchain's own Std, used by the unproved engine edge (`Provenstream/Engine/Step.lean`, its
 cache), not by anything verified. Sources in `Provenstream/` (the core), `examples/log`, `examples/principals`,
 `examples/tasks`, `examples/work`, `examples/solochangecontrol`, `examples/email`, `examples/emailtriage`,
-`examples/email-triage-and-reply` and `tests/tower` (layers on it).
+`examples/email-triage-and-reply`, `examples/rolodex`, `examples/login` and `tests/tower` (layers on it).
 
 ## Events, commands, requests
 
@@ -347,6 +347,36 @@ the sentence each proves.
 | `Reply.every_reply_names_a_created_email`, `Reply.an_email_answers_one_triage`, `Reply.no_email_answers_two_triages` | the reply rule |
 | `the_creator_can_always_send`, `the_creator_can_always_ignore`, `the_creator_can_always_defer`, `the_creator_can_always_reply` | theorems of acceptance: the owner or a person delegate decides an undecided item |
 | `only_the_opener_closes_the_stream`, `nothing_follows_a_close` | the core's, inherited |
+
+### `examples/rolodex`
+
+Changes to one person's contacts, on the core directly. The opener files a request, asks preparers and decides. `kind`
+is exactly `research`, `create`, `update`, `delete`, `merge` or `lookup`. A request is decided when it is completed or
+declined. The proof does not see what a preparation URL points at, nor whether a completed change was applied.
+
+| theorem | statement |
+|---|---|
+| `filed_by_opener`, `asked_by_opener`, `completed_by_opener`, `declined_by_opener` | the opener files, asks and decides |
+| `preparer_ne_opener`, `completion_preparer_ne_opener` | the opener never prepares, so what it completes was prepared by someone else |
+| `prepared_by_asked_preparer` | every preparation is by a preparer the opener asked for that request |
+| `completion_names_a_preparation` | a completion names a preparation published on its request before it |
+| `filed_once`, `request_filed`, `asked_once`, `prepared_once`, `decided_once` | each step once, and on a filed request |
+| `decision_final` | after a request is completed or declined, no event about it is accepted |
+| `rolodex_close_by_opener`, `rolodex_close_final` | the core's, inherited |
+
+### `examples/login`
+
+Sign-ins an agent needs a person for, on the core directly. Any principal asks, and the opener says it is done. Neither
+command takes a `meta`, and every field has a checked form: `site` and `account` one word, `profile` and `task` one line,
+`tab_url` a URL, `screenshot_url` a URL with a `#sha256=` pin. No field is a password's, but the proof cannot read what
+someone writes in a `task`. It cannot see a sign-in: `login.done` is the opener's word.
+
+| theorem | statement |
+|---|---|
+| `done_by_opener` | only the opener says a sign-in is done |
+| `done_was_needed` | a done names a sign-in asked for earlier on the stream |
+| `needed_once`, `done_once` | each step once |
+| `login_close_by_opener`, `login_close_final` | the core's, inherited |
 
 ### The tower (`tests/tower`)
 

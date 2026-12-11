@@ -266,6 +266,75 @@ AN_AGENT_SENDS = {
     "fails_at": None,
 }
 
+# The rolodex layer (examples/rolodex): who decides, what a completion names, and who prepares.
+
+ANYONE_COMPLETES = {
+    "name": "anyone-completes",
+    "what": "the rolodex layer's rule only_opener_can_decide lets anyone complete a request; the theorem that only the opener "
+            "completes (completed_by_opener) must fail",
+    "layer": "examples/rolodex",
+    "lib": "Rolodex",
+    "edits": [
+        ("Rolodex/Layer.lean",
+         """               | .completed a .. | .declined a .. => v.opener == some a | _ => true⟩,""",
+         """               | .completed .. => true | .declined a .. => v.opener == some a | _ => true⟩,"""),
+    ],
+    "target": "Rolodex.Theorems",
+    "fails_in": "completed_by_opener",
+    "fails_at": None,
+}
+
+COMPLETES_ANYTHING = {
+    "name": "completes-anything",
+    "what": "the rolodex layer's rule completion_must_name_a_preparation accepts any URL; the theorem that a completion names a "
+            "preparation an asked preparer published (completion_names_a_preparation) must fail",
+    "layer": "examples/rolodex",
+    "lib": "Rolodex",
+    "edits": [
+        ("Rolodex/Layer.lean",
+         """               | .completed _ _ k u _ => w.contains ("preparation", k, u) | _ => true⟩]""",
+         """               | .completed .. => true | _ => true⟩]"""),
+    ],
+    "target": "Rolodex.Theorems",
+    "fails_in": "completion_names_a_preparation",
+    "fails_at": None,
+}
+
+THE_OPENER_PREPARES = {
+    "name": "the-opener-prepares",
+    "what": "the rolodex layer's rule preparer_must_not_be_the_opener lets the opener ask itself; the theorem that the opener never "
+            "prepares (preparer_ne_opener) must fail",
+    "layer": "examples/rolodex",
+    "lib": "Rolodex",
+    "edits": [
+        ("Rolodex/Layer.lean",
+         """               | .asked _ _ _ p _ => v.opener != some p | _ => true⟩,""",
+         """               | .asked .. => true | _ => true⟩,"""),
+    ],
+    "target": "Rolodex.Theorems",
+    "fails_in": "preparer_ne_opener",
+    "fails_at": None,
+}
+
+# The login layer (examples/login): who says a sign-in is done.
+
+ANYONE_SAYS_DONE = {
+    "name": "anyone-says-done",
+    "what": "the login layer's rule only_opener_can_say_done lets anyone say a sign-in is done; the theorem that only the "
+            "opener says so (done_by_opener) must fail",
+    "layer": "examples/login",
+    "lib": "Login",
+    "edits": [
+        ("Login/Layer.lean",
+         """               | .done a .. => v.opener == some a | _ => true⟩,""",
+         """               | .done .. => true | _ => true⟩,"""),
+    ],
+    "target": "Login.Theorems",
+    "fails_in": "done_by_opener",
+    "fails_at": None,
+}
+
 CASES = [ANYONE_OPENS, ANYONE_ASSIGNS, ANYONE_FINISHES, OTHER_CLOSES, CLOSE_TWICE, TAKES_A_CORE_NAME, ANYONE_ASKS,
          ASKER_ANSWERS, ATTEMPT_UNCHECKED, ANYONE_OVERRIDES,
-         ANY_EMAIL_ANSWERS, AN_AGENT_SENDS]
+         ANY_EMAIL_ANSWERS, AN_AGENT_SENDS,
+         ANYONE_COMPLETES, COMPLETES_ANYTHING, THE_OPENER_PREPARES, ANYONE_SAYS_DONE]

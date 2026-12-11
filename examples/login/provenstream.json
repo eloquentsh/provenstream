@@ -1,0 +1,17 @@
+{
+  "name": "login",
+  "engine": "login-engine",
+  "namespaces": [
+    "Login"
+  ],
+  "layer_modules": [
+    "Login/Layer.lean",
+    "Login/Theorems.lean",
+    "Login/Examples.lean"
+  ],
+  "audit_roots": [
+    "Login.login"
+  ],
+  "revision_module": "LoginRevision.lean",
+  "revision_def": "Login.built"
+}

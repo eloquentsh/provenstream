@@ -1,0 +1,11 @@
+{"ready":true}
+{"stream_id":"50000000-0000-7000-8000-000000000001","event":{"stream_id":"50000000-0000-7000-8000-000000000001","proof_revision_url":"https://git.example.org/acme/notebook/tree/4f1c2a9e0b7d3c6a5f8e1d2c3b4a59687f6e5d4c/examples/login","meta":null,"event":"stream.opened","actor_id":"a0000000-0000-4000-8000-000000000001"},"at":0,"accept":true}
+{"error":"malformed","detail":"command: a field is not of its form (an id that is not a canonical lowercase UUID, a string holding U+0000 or a control character, meta over 4096 bytes, or a value its kind refuses)"}
+{"error":"malformed","detail":"command: a field is not of its form (an id that is not a canonical lowercase UUID, a string holding U+0000 or a control character, meta over 4096 bytes, or a value its kind refuses)"}
+{"error":"malformed","detail":"command: a field is not of its form (an id that is not a canonical lowercase UUID, a string holding U+0000 or a control character, meta over 4096 bytes, or a value its kind refuses)"}
+{"error":"malformed","detail":"command: a field is not of its form (an id that is not a canonical lowercase UUID, a string holding U+0000 or a control character, meta over 4096 bytes, or a value its kind refuses)"}
+{"error":"malformed","detail":"command.task: missing"}
+{"error":"malformed","detail":"command: unknown key meta"}
+{"error":"malformed","detail":"command: unknown key password"}
+{"error":"malformed","detail":"command: unknown key meta"}
+{"stream_id":"50000000-0000-7000-8000-000000000001","event":{"task":"Export last week's meeting notes.","tab_url":"https://notes.example.org/signin","stream_id":"50000000-0000-7000-8000-000000000001","site":"notes.example.org","screenshot_url":"https://blobs.example.org/b/abc#sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&name=tab.png","profile":"Work","login_id":"70000000-0000-7000-8000-000000000001","event":"login.needed","actor_id":"b0000000-0000-4000-8000-000000000002","account":"me@example.org"},"at":1,"accept":true}

@@ -23,6 +23,8 @@ root package and `<commit>/<package>` for another. One commit of this repository
 | `examples/email` | `<commit>/examples/email` | `<repo>/tree/<commit>/examples/email` |
 | `examples/emailtriage` | `<commit>/examples/emailtriage` | `<repo>/tree/<commit>/examples/emailtriage` |
 | `examples/email-triage-and-reply` | `<commit>/examples/email-triage-and-reply` | `<repo>/tree/<commit>/examples/email-triage-and-reply` |
+| `examples/rolodex` | `<commit>/examples/rolodex` | `<repo>/tree/<commit>/examples/rolodex` |
+| `examples/login` | `<commit>/examples/login` | `<repo>/tree/<commit>/examples/login` |
 | the tower | `<commit>/tests/tower` | `<repo>/tree/<commit>/tests/tower` |
 
 - **Build**: `provenstream engine build --repo R --commit C --out B [--package P]` takes the commit's files only

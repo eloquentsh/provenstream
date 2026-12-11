@@ -1,0 +1,17 @@
+{
+  "name": "rolodex",
+  "engine": "rolodex-engine",
+  "namespaces": [
+    "Rolodex"
+  ],
+  "layer_modules": [
+    "Rolodex/Layer.lean",
+    "Rolodex/Theorems.lean",
+    "Rolodex/Examples.lean"
+  ],
+  "audit_roots": [
+    "Rolodex.rolodex"
+  ],
+  "revision_module": "RolodexRevision.lean",
+  "revision_def": "Rolodex.built"
+}

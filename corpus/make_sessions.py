@@ -5,7 +5,7 @@
 a fresh engine and seals the outputs; `corpus/replay` checks them byte for byte.
 
 Each session's prefix names its engine: `core-*` the core's (`.lake/build/bin/core-engine`), `log-*`, `principals-*`,
-`tasks-*`, `work-*`, `meeting-*`, `post-*`, `action-*`, `email-triage-and-reply-*`, `solochangecontrol-*`, `email-*` and `emailtriage-*` the examples' (`examples/<name>`), `tower-*` the three-level
+`tasks-*`, `work-*`, `meeting-*`, `post-*`, `action-*`, `email-triage-and-reply-*`, `solochangecontrol-*`, `email-*`, `emailtriage-*`, `rolodex-*` and `login-*` the examples' (`examples/<name>`), `tower-*` the three-level
 tower's (`tests/tower`). The `core-*`
 sessions are also the stream interface's (`host/provenstream/interface/`, byte-identical copies): every engine must
 answer them as the core does.
@@ -911,6 +911,112 @@ def emailtriage_rules():
     ]
 
 
+def rolodex_rules():
+    """The rolodex layer: every layer rule refusing, the field forms, the core's admission on its events, and every
+    command accepted."""
+    url = REPO + "/tree/" + C40 + "/examples/rolodex"
+    R1, R2, R3, R4, R5, R9 = ("72000000-0000-7000-8000-00000000000" + n for n in "123459")
+    P1, P2, P3 = ("https://blobs.example.org/b/%s#sha256=%s" % (h, h) for h in ("a1" * 32, "b2" * 32, "c3" * 32))
+    r = lambda actor, name, k, **kv: cmd(actor, name, S1, request_id=k, **kv)
+    return [
+        r(ANN, "request.file", R1, kind="research"),                       # stream_must_exist (admission)
+        open_(ANN, S1, url=url),                                                    # accepted, at 0
+        r(BEN, "request.file", R1, kind="research"),                       # only_opener_can_file
+        r(ANN, "request.file", R1, kind="find"),                           # the form: not a kind
+        r(ANN, "request.file", R1, kind="Research"),                       # the form: kinds are lowercase
+        r(ANN, "request.file", R1, kind="research", meta="Dana Example at Acme"),  # accepted, at 1
+        r(ANN, "request.file", R1, kind="update"),                         # request_id_must_be_new
+        r(ANN, "request.ask", R9, preparer_id=BEN),                        # request_must_exist
+        r(BEN, "request.ask", R1, preparer_id=CY),                         # only_opener_can_ask
+        r(ANN, "request.ask", R1, preparer_id=ANN),                        # preparer_must_not_be_the_opener
+        r(BEN, "request.prepare", R1, preparation_url=P1),                 # only_asked_preparers_can_prepare
+        r(ANN, "request.ask", R1, preparer_id=BEN, meta="please research"),  # accepted, at 2
+        r(ANN, "request.ask", R1, preparer_id=BEN),                        # preparer_is_asked_once
+        r(ANN, "request.ask", R1, preparer_id=CY),                         # accepted, at 3
+        r(BEN, "request.prepare", R9, preparation_url=P1),                 # request_must_exist
+        r(ANN, "request.prepare", R1, preparation_url=P1),                 # only_asked_preparers_can_prepare: the opener
+        r(BEN, "request.prepare", R1, preparation_url="not a url"),        # the form: not a URL
+        r(BEN, "request.prepare", R1, preparation_url=P1, meta="two records"),  # accepted, at 4
+        r(CY, "request.prepare", R1, preparation_url=P1),                  # preparations_must_be_unique
+        r(BEN, "request.prepare", R1, preparation_url=P2),                 # accepted: again, at 5
+        r(ANN, "request.complete", R9, preparation_url=P1),                # request_must_exist
+        r(BEN, "request.complete", R1, preparation_url=P1),                # only_opener_can_decide
+        r(CY, "request.decline", R1),                                      # only_opener_can_decide
+        r(ANN, "request.complete", R1, preparation_url=P3),                # completion_must_name_a_preparation
+        r(ANN, "request.complete", R1, preparation_url="https://"),        # the form: not a URL
+        r(ANN, "request.complete", R1, preparation_url=P2, meta="apply it"),  # accepted, at 6
+        r(ANN, "request.complete", R1, preparation_url=P1),                # request_is_decided_once
+        r(ANN, "request.decline", R1),                                     # request_is_decided_once
+        r(ANN, "request.ask", R1, preparer_id=DEE),                        # request_must_be_undecided
+        r(CY, "request.prepare", R1, preparation_url=P3),                  # request_must_be_undecided
+        r(ANN, "request.file", R2, kind="lookup", meta="what do we know about Acme?"),  # accepted, at 7
+        r(ANN, "request.complete", R2, preparation_url=P1),                # completion_must_name_a_preparation: R1's
+        r(ANN, "request.decline", R2, meta="not now"),                     # accepted: unprepared, at 8
+        r(ANN, "request.file", R3, kind="create"),                         # accepted, at 9
+        r(ANN, "request.file", R4, kind="update"),                         # accepted, at 10
+        r(ANN, "request.file", R5, kind="delete"),                         # accepted, at 11
+        r(ANN, "request.file", R9, kind="merge"),                          # accepted, at 12
+        r(ANN, "request.ask", R9, preparer_id=DEE),                        # accepted, at 13
+        r(DEE, "request.prepare", R9, preparation_url=P1),                 # accepted: the same URL, another request, at 14
+        r(ANN, "request.complete", R9, preparation_url=P1),                # accepted, at 15
+        read(S1),
+        close(BEN, S1),                                                    # only_opener_can_close
+        close(ANN, S1),                                                    # accepted, at 16
+        r(ANN, "request.file", R4, kind="create"),                         # stream_must_be_open
+        r(ANN, "request.decline", R3),                                     # stream_must_be_open
+        read(S1),
+        SCHEMA,
+    ]
+
+
+LOGIN_SHOT = "https://blobs.example.org/b/abc#sha256=" + "0123456789abcdef" * 4 + "&name=tab.png"
+LOGIN_URL = REPO + "/tree/" + C40 + "/examples/login"
+
+
+def login_need(actor, k, **kv):
+    """A `login.need` of S1 with every field well formed; a keyword changes or adds one, and None leaves it out."""
+    fields = dict({"site": "notes.example.org", "account": "me@example.org", "profile": "Work",
+                   "tab_url": "https://notes.example.org/signin", "screenshot_url": LOGIN_SHOT,
+                   "task": "Export last week's meeting notes."}, **kv)
+    return cmd(actor, "login.need", S1, login_id=k, **{f: v for f, v in fields.items() if v is not None})
+
+
+def login_rules():
+    """The login layer: every layer rule refusing, the core's admission on its events, and every command accepted."""
+    done = lambda actor, k: cmd(actor, "login.done", S1, login_id=k)
+    return [
+        login_need(BEN, W1),                                         # stream_must_exist (admission)
+        open_(ANN, S1, url=LOGIN_URL),                               # accepted, at 0
+        done(ANN, W1),                                               # login_must_exist
+        login_need(BEN, W1),                                         # accepted, at 1
+        login_need(CY, W1),                                          # login_id_must_be_new
+        done(BEN, W1),                                               # only_opener_can_say_done: whoever asked
+        done(ANN, W1),                                               # accepted, at 2
+        done(ANN, W1),                                               # login_is_done_once
+        login_need(CY, W2, site="app.example.org"),                  # accepted, at 3
+        read(S1),
+        close(ANN, S1),                                              # accepted, at 4
+        done(ANN, W2),                                               # stream_must_be_open (admission)
+        SCHEMA,
+    ]
+
+
+def login_malformed():
+    """The login layer's field forms: a password or a code has no field to go in, and no command takes a `meta`."""
+    return [
+        open_(ANN, S1, url=LOGIN_URL),
+        login_need(BEN, W1, screenshot_url="https://blobs.example.org/b/abc"),   # no pin
+        login_need(BEN, W1, tab_url="notes.example.org/signin"),     # not a URL
+        login_need(BEN, W1, account="me @example.org"),              # a space
+        login_need(BEN, W1, task=""),                                # empty
+        login_need(BEN, W1, task=None),                              # missing
+        login_need(BEN, W1, meta="a note"),                          # no meta on this command
+        login_need(BEN, W1, password="not-a-field"),                 # no such field
+        cmd(ANN, "login.done", S1, login_id=W1, meta="000000"),      # no meta on this one either
+        login_need(BEN, W1),                                         # accepted, at 1
+    ]
+
+
 def tower_rules():
     """The tower (reviews on tasks on the core): every rule of the review layer refusing, its guard on the core's
     stream.close, the tasks layer's and the core's rules still judging at the top, and every command accepted."""
@@ -974,6 +1080,9 @@ def main():
     write("solochangecontrol-rules", solochangecontrol_rules())
     write("email-rules", email_rules())
     write("emailtriage-rules", emailtriage_rules())
+    write("rolodex-rules", rolodex_rules())
+    write("login-rules", login_rules())
+    write("login-malformed", login_malformed())
     write("tower-rules", tower_rules())
 
 
