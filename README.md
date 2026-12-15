@@ -3,9 +3,43 @@
 **Event-sourced streams whose rules are proved.** You write the rules of a stream (which commands exist, who may
 issue each, and when) in Lean 4 and prove what they guarantee. Lean compiles those same functions into an engine, and
 a generic host runs many streams, each judged forever by the engine of the proof revision it named when it was opened.
-MIT license. The site is [provenstream.eloquentanalytics.com](https://provenstream.eloquentanalytics.com), with
-[the work proof walked through](https://provenstream.eloquentanalytics.com/proofs/work/) for a reader who has never
+MIT license. The site is [provenstream.com](https://provenstream.com), with
+[the work proof walked through](https://provenstream.com/proofs/work/) for a reader who has never
 opened a proof assistant.
+
+<!-- The refusal, recorded: docs/refused.gif is site/refused.gif of eloquentsh/provenstream-site, made by its
+     tools/build_refusal_gif.py. Replace both together if the recording changes. -->
+<p align="center"><img src="docs/refused.gif" width="860" alt="A terminal. A stream holds 1 event. Someone who did not open it runs provenstream stream close, and the answer is: refused: only_opener_can_close. The stream still holds 1 event. Its opener runs the same command, and the stream closes."></p>
+
+## Try it in two minutes
+
+With Docker, git and Python 3 on macOS, Linux or WSL, and no Lean installed: build the core's engine from this commit, start a
+host on Postgres, and see a command refused by the rule it breaks.
+
+```sh
+git clone https://github.com/eloquentsh/provenstream && cd provenstream
+docker/build-engine.sh . HEAD                       # the core's proof, compiled into its engine in Docker (Lean comes with it)
+docker compose -f docker/docker-compose.yml up -d   # Postgres and the host, with that engine
+provenstream() { docker compose -f docker/docker-compose.yml exec -T host provenstream "$@"; }   # the CLI, in the host
+```
+
+Two principals, a stream one of them opens, and a close by each:
+
+```sh
+me=$(provenstream host principal create -q principal_id)
+other=$(provenstream host principal create -q principal_id)
+S=$(provenstream stream open "$(git rev-parse --short HEAD)" --as $me -q event.stream_id)   # judged by this commit
+provenstream stream head $S -q length                # 1
+provenstream stream close $S --yes --as $other       # provenstream: refused: only_opener_can_close (exit 4)
+provenstream stream head $S -q length                # still 1: a refused command writes nothing
+provenstream stream close $S --yes --as $me -q event.event   # stream.closed
+provenstream stream verify $S                        # the hash chain recomputes, and every row replays through the engine
+```
+
+`--as` acts in local mode: the host's container reaches the database directly, as its operator, and the proof still
+decides every write. Most of the engine build is downloading the Lean toolchain the commit pins; compiling the proof
+takes seconds. `docker compose -f docker/docker-compose.yml down -v` removes it all. Every step is explained under
+[Quick start](#quick-start), without Docker.
 
 ## Why it matters
 
