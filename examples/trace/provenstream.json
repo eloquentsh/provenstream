@@ -1,0 +1,17 @@
+{
+  "name": "trace",
+  "engine": "trace-engine",
+  "namespaces": [
+    "Trace"
+  ],
+  "layer_modules": [
+    "Trace/Layer.lean",
+    "Trace/Theorems.lean",
+    "Trace/Examples.lean"
+  ],
+  "audit_roots": [
+    "Trace.trace"
+  ],
+  "revision_module": "TraceRevision.lean",
+  "revision_def": "Trace.built"
+}
