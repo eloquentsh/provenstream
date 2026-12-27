@@ -5,7 +5,7 @@
 a fresh engine and seals the outputs; `corpus/replay` checks them byte for byte.
 
 Each session's prefix names its engine: `core-*` the core's (`.lake/build/bin/core-engine`), `log-*`, `principals-*`,
-`tasks-*`, `work-*`, `meeting-*`, `post-*`, `action-*`, `email-triage-and-reply-*`, `solochangecontrol-*`, `email-*` and `emailtriage-*` the examples' (`examples/<name>`), `tower-*` the three-level
+`tasks-*`, `work-*`, `meeting-*`, `post-*`, `action-*`, `email-triage-and-reply-*`, `solochangecontrol-*`, `email-*`, `emailtriage-*` and `trace-*` the examples' (`examples/<name>`), `tower-*` the three-level
 tower's (`tests/tower`). The `core-*`
 sessions are also the stream interface's (`host/provenstream/interface/`, byte-identical copies): every engine must
 answer them as the core does.
@@ -955,6 +955,77 @@ def tower_rules():
         SCHEMA,
     ]
 
+def trace_rules():
+    """The trace layer: every layer rule refusing, and every command accepted (a late record among them)."""
+    turl = REPO + "/tree/" + C40 + "/examples/trace"
+    def pin(c):
+        return "https://files.example.org/b/" + c * 64 + "#sha256=" + c * 64
+    R1, R2, Q1, Q2, Q9 = W1, W2, W3, W4, W9
+    M1, M2, M9 = ("80000000-0000-7000-8000-000000000001", "80000000-0000-7000-8000-000000000002",
+                  "80000000-0000-7000-8000-000000000009")
+    def t(actor, name, **kv):
+        return cmd(actor, name, S1, **kv)
+    def res(actor, r):
+        return t(actor, "trace.resource", resource_id=r, prompt_url=pin("1"), system_prompt_url=pin("2"),
+                 tools_url=pin("4"), harness_url=REPO + "@" + C40, outputs_url=pin("5"),
+                 limits="max_seconds=1800 max_turns=60", sampling="shape=even", synthesis_plan_url=pin("6"))
+    def rq(actor, q, r=R1):
+        return t(actor, "trace.request", request_id=q, resource_id=r, dispatcher_id=BEN, catalog_sha256=C64,
+                 order_seed="20261226", closes_at="2026-12-27T00:00:00Z")
+    def ask(actor, q, g):
+        return t(actor, "trace.ask", request_id=q, agent_id=g)
+    def rec(actor, q, c, status="ok", source="direct", result=True):
+        kv = {"result_url": pin(c)} if result else {}
+        return t(actor, "trace.record", request_id=q, status=status, result_source=source, trace_url=pin(c), **kv)
+    def summ(actor, m, q, g=EVE):
+        return t(actor, "trace.summarize", summary_id=m, request_id=q, agent_id=g)
+    def post(actor, m, traces):
+        return t(actor, "trace.summary", summary_id=m, summary_url=pin("f"), traces=traces)
+    return [
+        open_(ANN, S1, url=turl),                                     # accepted, at 0
+        res(BEN, R1),                                                 # only_opener_can_declare
+        res(ANN, R1),                                                 # accepted, at 1
+        res(ANN, R1),                                                 # resource_id_must_be_new
+        rq(BEN, Q1),                                                  # only_opener_can_request
+        rq(ANN, Q1, r=R2),                                            # resource_must_exist
+        rq(ANN, Q1),                                                  # accepted, at 2
+        rq(ANN, Q1),                                                  # request_id_must_be_new
+        ask(BEN, Q9, CY),                                             # request_must_exist
+        ask(ANN, Q1, CY),                                             # only_dispatcher_can_ask
+        ask(BEN, Q1, CY),                                             # accepted, at 3
+        ask(BEN, Q1, CY),                                             # agent_is_asked_once
+        ask(BEN, Q1, DEE),                                            # accepted, at 4
+        t(EVE, "trace.start", request_id=Q1),                         # only_asked_agents_can_start
+        t(CY, "trace.start", request_id=Q1),                          # accepted, at 5
+        t(CY, "trace.start", request_id=Q1),                          # agent_starts_once
+        rec(EVE, Q1, "a"),                                            # only_asked_agents_can_record
+        rec(CY, Q1, "a", source="none"),                              # result_matches_its_source
+        rec(CY, Q1, "a", source="none", result=False),                # ok_record_has_a_result
+        rec(CY, Q1, "a"),                                             # accepted, at 6
+        rec(CY, Q1, "a"),                                             # agent_records_once
+        summ(ANN, M1, Q1),                                            # request_must_be_closed
+        t(CY, "trace.close", request_id=Q1),                          # only_dispatcher_or_opener_can_close
+        t(BEN, "trace.close", request_id=Q1),                         # accepted, at 7
+        t(ANN, "trace.close", request_id=Q1),                         # request_is_closed_once
+        ask(BEN, Q1, EVE),                                            # request_must_be_open
+        rec(DEE, Q1, "c", status="error", source="none", result=False),  # accepted, late, at 8
+        summ(BEN, M1, Q1),                                            # only_opener_can_summarize
+        post(EVE, M9, "a" * 64),                                      # summary_must_be_asked
+        summ(ANN, M1, Q1),                                            # accepted, at 9
+        summ(ANN, M1, Q1),                                            # summary_id_must_be_new
+        post(DEE, M1, "a" * 64),                                      # only_asked_summarizer_can_post
+        t(ANN, "trace.adopt", summary_id=M1),                         # summary_must_be_posted
+        post(EVE, M1, "a" * 64 + "," + "d" * 64),                     # summary_reads_recorded_traces
+        post(EVE, M1, "a" * 64 + "," + "c" * 64),                     # accepted, at 10
+        post(EVE, M1, "a" * 64),                                      # summary_is_posted_once
+        t(EVE, "trace.adopt", summary_id=M1),                         # only_opener_can_adopt
+        t(ANN, "trace.adopt", summary_id=M1),                         # accepted, at 11
+        summ(ANN, M2, Q1),                                            # request_is_adopted_once
+        rq(ANN, Q2),                                                  # accepted, at 12
+        read(S1),
+        SCHEMA,
+    ]
+
 
 def main():
     root = os.path.dirname(HERE)
@@ -974,6 +1045,7 @@ def main():
     write("solochangecontrol-rules", solochangecontrol_rules())
     write("email-rules", email_rules())
     write("emailtriage-rules", emailtriage_rules())
+    write("trace-rules", trace_rules())
     write("tower-rules", tower_rules())
 
 
